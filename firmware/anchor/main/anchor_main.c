@@ -10,6 +10,7 @@
 #include "esp_mac.h"
 #include "nvs_flash.h"
 #include "sdkconfig.h"
+#include "xiao_antenna.h"
 
 static const char *TAG = "anchor";
 
@@ -33,6 +34,11 @@ void app_main(void)
     }
     ESP_ERROR_CHECK(ret);
 
+#ifdef CONFIG_XIAO_EXTERNAL_ANTENNA
+    xiao_select_antenna(true);
+#else
+    xiao_select_antenna(false);
+#endif
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
     esp_netif_create_default_wifi_ap();

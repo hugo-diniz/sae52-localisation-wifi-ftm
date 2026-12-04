@@ -47,6 +47,8 @@ Projet de SAE52 *« Piloter un projet informatique (coloration IoT) »* – BUT 
 
 ## Démarrage rapide
 
+👉 Le pas-à-pas complet avec les XIAO ESP32-C6 est dans **[docs/tutoriel.md](docs/tutoriel.md)**.
+
 ### 1. Broker MQTTS
 ```bash
 cd infra
@@ -55,7 +57,7 @@ cd infra
 docker compose up -d
 ```
 
-### 2. Firmware (ESP-IDF ≥ 5.1)
+### 2. Firmware (ESP-IDF 5.4 ou 5.5)
 ```bash
 cd firmware/anchor
 idf.py set-target esp32c6

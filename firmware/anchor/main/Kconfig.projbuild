@@ -22,4 +22,10 @@ menu "SAE52 Anchor"
         range 1 13
         default 6
 
+    config XIAO_EXTERNAL_ANTENNA
+        bool "XIAO ESP32-C6 : utiliser l'antenne externe (U.FL)"
+        default n
+        help
+            Désactivé : antenne céramique intégrée. Mettre la même valeur sur toutes les cartes.
+
 endmenu

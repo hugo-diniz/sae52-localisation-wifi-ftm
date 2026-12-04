@@ -43,4 +43,10 @@ menu "SAE52 Tag"
         int "Pause entre deux cycles de mesure (ms)"
         default 500
 
+    config XIAO_EXTERNAL_ANTENNA
+        bool "XIAO ESP32-C6 : utiliser l'antenne externe (U.FL)"
+        default n
+        help
+            Désactivé : antenne céramique intégrée. Mettre la même valeur sur toutes les cartes.
+
 endmenu

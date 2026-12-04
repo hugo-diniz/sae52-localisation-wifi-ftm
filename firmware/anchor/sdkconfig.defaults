@@ -1,0 +1,7 @@
+# Cible par défaut : XIAO ESP32-C6
+CONFIG_IDF_TARGET="esp32c6"
+# FTM : l'ancre est répondeur
+CONFIG_ESP_WIFI_FTM_ENABLE=y
+CONFIG_ESP_WIFI_FTM_RESPONDER_SUPPORT=y
+# Logs sur l'USB natif de la XIAO
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y

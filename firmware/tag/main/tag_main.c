@@ -20,6 +20,8 @@
 #include "nvs_flash.h"
 #include "mqtt_client.h"
 #include "sdkconfig.h"
+#include "esp_chip_info.h"
+#include "xiao_antenna.h"
 
 static const char *TAG = "tag";
 
@@ -141,9 +143,10 @@ static void measure_task(void *arg)
         for (int i = 0; i < n && found < MAX_ANCHORS; i++) {
             if (strncmp((char *)aps[i].ssid, CONFIG_TAG_ANCHOR_SSID_PREFIX, prefix_len) != 0)
                 continue;
+            /* Sur ESP32-C6, le scan n'affiche pas toujours le drapeau FTM :
+               on tente la mesure dans tous les cas. */
             if (!aps[i].ftm_responder) {
-                ESP_LOGW(TAG, "%s n'annonce pas le FTM", aps[i].ssid);
-                continue;
+                ESP_LOGD(TAG, "%s n'annonce pas le FTM, essai quand même", aps[i].ssid);
             }
             found++;
             if (ftm_measure(&aps[i]) && s_report.status == FTM_STATUS_SUCCESS) {
@@ -165,6 +168,19 @@ void app_main(void)
         ret = nvs_flash_init();
     }
     ESP_ERROR_CHECK(ret);
+
+    /* Les ESP32-C6 v0.0 et v0.1 ne peuvent pas être initiateurs FTM (errata WIFI-9686). */
+    esp_chip_info_t chip;
+    esp_chip_info(&chip);
+    ESP_LOGI(TAG, "Révision de la puce : v%d.%d", chip.revision / 100, chip.revision % 100);
+    if (chip.model == CHIP_ESP32C6 && chip.revision < 2) {
+        ESP_LOGE(TAG, "Cette puce ne peut pas servir de tag FTM : utilisez-la comme ancre.");
+    }
+#ifdef CONFIG_XIAO_EXTERNAL_ANTENNA
+    xiao_select_antenna(true);
+#else
+    xiao_select_antenna(false);
+#endif
 
     s_events = xEventGroupCreate();
     ESP_ERROR_CHECK(esp_netif_init());
