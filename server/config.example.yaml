@@ -1,0 +1,25 @@
+# Copier en config.yaml (ignoré par git) puis adapter.
+
+mqtt:
+  host: 192.168.1.10
+  port: 8883
+  ca_cert: ../infra/mosquitto/certs/ca.crt
+  username: server
+  password: "à-remplir"
+
+# Positions des ancres en mètres, dans le repère de la salle (origine = un coin).
+anchors:
+  A1: [0.0, 0.0]
+  A2: [6.0, 0.0]
+  A3: [3.0, 5.0]
+
+# Correction linéaire issue de l'étape 3 : d_corrigée = a * d_mesurée + b (mètres)
+calibration:
+  a: 1.0
+  b: 0.0
+
+# Une mesure plus vieille que ça (secondes) n'est plus utilisée
+max_age_s: 3.0
+
+# Dimensions de la salle pour l'affichage (mètres)
+room: [6.0, 5.0]

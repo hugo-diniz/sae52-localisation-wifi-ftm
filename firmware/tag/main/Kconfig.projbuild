@@ -1,0 +1,46 @@
+menu "SAE52 Tag"
+
+    config TAG_ID
+        string "Identifiant du tag"
+        default "tag01"
+
+    config TAG_WIFI_SSID
+        string "SSID du réseau d'accès (pour MQTT)"
+        default "mon-reseau"
+        help
+            Réseau qui donne accès au broker. Le FTM fonctionne de façon fiable quand les
+            ancres sont sur le même canal que ce réseau : configurez-les en conséquence.
+
+    config TAG_WIFI_PASSWORD
+        string "Mot de passe du réseau d'accès"
+        default ""
+
+    config TAG_ANCHOR_SSID_PREFIX
+        string "Préfixe SSID des ancres"
+        default "SAE52-FTM-"
+
+    config TAG_MQTT_URI
+        string "URI du broker"
+        default "mqtts://192.168.1.10:8883"
+
+    config TAG_MQTT_USER
+        string "Utilisateur MQTT"
+        default "tag01"
+
+    config TAG_MQTT_PASSWORD
+        string "Mot de passe MQTT"
+        default ""
+
+    config TAG_FTM_FRAME_COUNT
+        int "Trames FTM par session (0 = défaut, 8/16/24/32/64)"
+        default 16
+
+    config TAG_FTM_BURST_PERIOD
+        int "Période de burst (x100 ms, 0 = pas de préférence)"
+        default 2
+
+    config TAG_CYCLE_MS
+        int "Pause entre deux cycles de mesure (ms)"
+        default 500
+
+endmenu

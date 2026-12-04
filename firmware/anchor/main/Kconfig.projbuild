@@ -1,0 +1,25 @@
+menu "SAE52 Anchor"
+
+    config ANCHOR_ID
+        string "Identifiant de l'ancre"
+        default "A1"
+        help
+            Ajouté au SSID (SAE52-FTM-<ID>) pour que le tag reconnaisse l'ancre.
+
+    config ANCHOR_SSID_PREFIX
+        string "Préfixe du SSID"
+        default "SAE52-FTM-"
+
+    config ANCHOR_PASSWORD
+        string "Mot de passe WPA2 du softAP"
+        default "change-me-please"
+        help
+            8 caractères minimum. Le tag n'a pas besoin de s'associer pour faire du FTM,
+            mais un AP ouvert est à éviter.
+
+    config ANCHOR_CHANNEL
+        int "Canal Wi-Fi"
+        range 1 13
+        default 6
+
+endmenu

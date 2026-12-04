@@ -1,0 +1,8 @@
+# Chaque tag ne publie que sur ses propres topics (%u = nom d'utilisateur)
+pattern write sae52/ftm/%u/distance
+
+# Le serveur lit les distances et publie les positions
+user server
+topic read  sae52/ftm/+/distance
+topic write sae52/ftm/+/position
+topic read  sae52/ftm/+/position
