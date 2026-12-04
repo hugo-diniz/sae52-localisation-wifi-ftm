@@ -2,6 +2,8 @@
 
 Projet de SAE52 *« Piloter un projet informatique (coloration IoT) »* – BUT Réseaux & Télécommunications, IUT de Blagnac (S5).
 
+🌐 **Site du projet : https://hugo-diniz.github.io/sae52-localisation-wifi-ftm/**
+
 **Objectif :** étudier puis mettre en œuvre une localisation intérieure par Wi-Fi basée sur le **FTM** (*Fine Timing Measurement*, IEEE 802.11mc), avec des cartes ESP32-C6 / ESP32-C5. Les distances mesurées remontent par **MQTT sur TLS**, et une interface les affiche avec la position estimée.
 
 ## Architecture

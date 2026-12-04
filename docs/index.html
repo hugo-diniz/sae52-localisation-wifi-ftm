@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAE52 · Localisation Wi-Fi FTM</title>
+<meta name="description" content="Localisation intérieure par Wi-Fi FTM (IEEE 802.11mc) avec des ESP32-C6 – SAE52, BUT R&T, IUT de Blagnac.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e14;
+    --bg2: #0f1520;
+    --card: #131b28;
+    --line: #1f2a3b;
+    --text: #e6edf5;
+    --muted: #8a9ab0;
+    --cyan: #3ee0cf;
+    --amber: #ffb547;
+    --pink: #ff5d8f;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* Nav */
+  nav {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(10, 14, 20, .8);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .logo { font-family: var(--mono); font-weight: 600; letter-spacing: .02em; }
+  .logo span { color: var(--cyan); }
+  nav ul { display: flex; gap: 26px; list-style: none; font-size: .92rem; }
+  nav ul a { color: var(--muted); }
+  nav ul a:hover { color: var(--text); text-decoration: none; }
+
+  /* Hero */
+  .hero {
+    padding: 72px 0 56px;
+    background:
+      radial-gradient(800px 400px at 85% 10%, rgba(62,224,207,.10), transparent 60%),
+      radial-gradient(600px 400px at 0% 90%, rgba(255,93,143,.07), transparent 60%);
+  }
+  .hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: .78rem; color: var(--cyan);
+    border: 1px solid rgba(62,224,207,.35); border-radius: 999px; padding: 4px 12px;
+  }
+  .tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); animation: blink 1.6s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  h1 { font-size: clamp(2.3rem, 5vw, 3.6rem); line-height: 1.05; margin: 20px 0 18px; letter-spacing: -.02em; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--cyan), var(--amber)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { color: var(--muted); font-size: 1.12rem; max-width: 34em; }
+  .cta { display: flex; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 20px; border-radius: 10px; font-weight: 500; font-size: .95rem;
+    border: 1px solid var(--line); color: var(--text); background: var(--card);
+    transition: transform .15s, border-color .15s;
+  }
+  .btn:hover { text-decoration: none; transform: translateY(-2px); border-color: var(--cyan); }
+  .btn.primary { background: var(--cyan); color: #04110f; border-color: var(--cyan); }
+  .btn svg { width: 18px; height: 18px; }
+
+  .demo {
+    background: var(--bg2); border: 1px solid var(--line); border-radius: 18px;
+    padding: 14px; box-shadow: 0 30px 80px -30px rgba(62,224,207,.25);
+  }
+  .demo canvas { width: 100%; aspect-ratio: 6.6 / 5.6; display: block; border-radius: 10px; }
+  .readout {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px;
+    font-family: var(--mono); font-size: .76rem;
+  }
+  .readout div { background: var(--card); border-radius: 8px; padding: 8px 10px; }
+  .readout b { display: block; color: var(--muted); font-weight: 400; font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; }
+  .readout .pos { color: var(--pink); }
+
+  /* Sections */
+  section { padding: 80px 0; border-top: 1px solid var(--line); }
+  .kicker { font-family: var(--mono); color: var(--amber); font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; }
+  h2 { font-size: clamp(1.7rem, 3vw, 2.3rem); margin: 8px 0 14px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); max-width: 46em; margin-bottom: 40px; }
+
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px;
+  }
+  .card h3 { font-size: 1.1rem; margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: .95rem; }
+  .icon {
+    width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+    background: rgba(62,224,207,.12); color: var(--cyan); margin-bottom: 14px;
+  }
+  .icon svg { width: 22px; height: 22px; }
+
+  /* FTM */
+  .ftm { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+  .ftm svg { width: 100%; height: auto; }
+  .formula {
+    font-family: var(--mono); background: var(--card); border: 1px solid var(--line);
+    border-left: 3px solid var(--cyan); border-radius: 10px; padding: 16px 18px; margin: 14px 0; font-size: .95rem;
+  }
+  .formula span { color: var(--cyan); }
+  .ftm ul { list-style: none; color: var(--muted); }
+  .ftm li { padding-left: 22px; position: relative; margin: 8px 0; }
+  .ftm li::before { content: "→"; position: absolute; left: 0; color: var(--amber); }
+
+  /* Architecture */
+  .arch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; align-items: stretch; }
+  .node {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px 18px; position: relative; margin: 0 14px;
+  }
+  .node:not(:last-child)::after {
+    content: ""; position: absolute; right: -29px; top: 50%; width: 30px; height: 2px;
+    background: repeating-linear-gradient(90deg, var(--cyan) 0 6px, transparent 6px 10px);
+    animation: flow 1s linear infinite; background-size: 10px 2px;
+  }
+  @keyframes flow { to { background-position: 10px 0; } }
+  .node .proto { font-family: var(--mono); font-size: .72rem; color: var(--amber); }
+  .node h3 { font-size: 1.05rem; margin: 4px 0 6px; }
+  .node p { color: var(--muted); font-size: .88rem; }
+  .node code { font-family: var(--mono); font-size: .78rem; color: var(--cyan); }
+
+  /* Roadmap */
+  .road { position: relative; display: grid; gap: 14px; }
+  .step {
+    display: grid; grid-template-columns: 54px 1fr auto; gap: 18px; align-items: center;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px;
+  }
+  .num { font-family: var(--mono); font-size: 1.3rem; color: var(--cyan); font-weight: 600; }
+  .step h3 { font-size: 1rem; }
+  .step p { color: var(--muted); font-size: .88rem; }
+  .status { font-family: var(--mono); font-size: .72rem; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .todo { color: var(--muted); border: 1px solid var(--line); }
+  .wip { color: var(--amber); border: 1px solid rgba(255,181,71,.4); background: rgba(255,181,71,.08); }
+  .done { color: var(--cyan); border: 1px solid rgba(62,224,207,.4); background: rgba(62,224,207,.08); }
+
+  /* Stack + team */
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  .chip { font-family: var(--mono); font-size: .82rem; padding: 8px 14px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .team { display: grid; gap: 10px; }
+  .member { display: flex; align-items: center; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: #04110f; background: linear-gradient(135deg, var(--cyan), var(--amber)); }
+  .member small { color: var(--muted); display: block; }
+
+  .docs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .doc { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; color: var(--text); transition: border-color .15s; }
+  .doc:hover { border-color: var(--cyan); text-decoration: none; }
+  .doc b { display: block; margin-bottom: 4px; }
+  .doc span { color: var(--muted); font-size: .85rem; }
+
+  footer { border-top: 1px solid var(--line); padding: 30px 0; color: var(--muted); font-size: .85rem; }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+
+  @media (max-width: 900px) {
+    .hero .wrap, .ftm, .two { grid-template-columns: 1fr; }
+    .grid3, .docs { grid-template-columns: 1fr 1fr; }
+    .arch { grid-template-columns: 1fr; gap: 26px; }
+    .node { margin: 0; }
+    .node:not(:last-child)::after { right: 50%; top: auto; bottom: -27px; width: 2px; height: 26px;
+      background: repeating-linear-gradient(180deg, var(--cyan) 0 6px, transparent 6px 10px); }
+    nav ul { display: none; }
+  }
+  @media (max-width: 560px) {
+    .grid3, .docs, .readout { grid-template-columns: 1fr 1fr; }
+    .step { grid-template-columns: 40px 1fr; }
+    .step .status { grid-column: 2; justify-self: start; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="logo">SAE52<span>://</span>ftm</div>
+    <ul>
+      <li><a href="#ftm">Le FTM</a></li>
+      <li><a href="#archi">Architecture</a></li>
+      <li><a href="#etapes">Étapes</a></li>
+      <li><a href="#equipe">Équipe</a></li>
+      <li><a href="https://github.com/hugo-diniz/sae52-localisation-wifi-ftm">GitHub</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <span class="tag">SAE52 · BUT R&amp;T · IUT de Blagnac</span>
+      <h1>Se localiser à l'intérieur,<br>grâce au <em>temps de vol Wi-Fi</em>.</h1>
+      <p class="lead">Là où le GPS ne fonctionne pas, des ESP32-C6 mesurent leur distance par <strong>FTM</strong> (IEEE 802.11mc). Les mesures remontent en MQTT chiffré, et un serveur en déduit la position par trilatération.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/hugo-diniz/sae52-localisation-wifi-ftm">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          Voir le code
+        </a>
+        <a class="btn" href="#ftm">Comment ça marche ↓</a>
+      </div>
+    </div>
+    <div class="demo" aria-label="Simulation : un tag se déplace entre trois ancres et sa position est estimée par trilatération">
+      <canvas id="sim" width="660" height="560"></canvas>
+      <div class="readout">
+        <div><b>A1</b><span id="d1">–</span></div>
+        <div><b>A2</b><span id="d2">–</span></div>
+        <div><b>A3</b><span id="d3">–</span></div>
+        <div><b>Position</b><span id="pos" class="pos">–</span></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <div class="kicker">Le projet</div>
+    <h2>Une preuve de concept, de la mesure radio à la carte</h2>
+    <p class="sub">Le projet suit le sujet de la SAE : comprendre le FTM, mesurer sa précision, concevoir un déploiement, puis réaliser une démonstration complète.</p>
+    <div class="grid3">
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0114 0M1.42 9a16 16 0 0121.16 0M8.53 16.11a6 6 0 016.95 0"/><circle cx="12" cy="20" r="1"/></svg></div>
+        <h3>Mesurer</h3>
+        <p>Le tag interroge chaque ancre par FTM et obtient le temps aller-retour, donc la distance, sans s'associer au point d'accès.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div>
+        <h3>Remonter</h3>
+        <p>Les distances partent en JSON sur MQTT avec TLS, vers un broker Mosquitto avec authentification et ACL : une position est une donnée personnelle.</p>
+      </div>
+      <div class="card">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 10-16 0c0 3 2.7 7 8 11.7z"/></svg></div>
+        <h3>Localiser</h3>
+        <p>Un serveur Python résout la trilatération par moindres carrés et affiche en direct les ancres, les cercles de distance et la position du tag.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="ftm">
+  <div class="wrap ftm">
+    <div>
+      <div class="kicker">Fine Timing Measurement</div>
+      <h2>Mesurer la distance avec des nanosecondes</h2>
+      <p class="sub" style="margin-bottom:10px">L'ancre horodate l'envoi d'une trame FTM, et le tag horodate la réception puis son accusé de réception. Avec les quatre instants, on obtient le temps de vol sans le temps de traitement.</p>
+      <div class="formula">RTT = (<span>t4</span> − <span>t1</span>) − (<span>t3</span> − <span>t2</span>)<br>d ≈ c × RTT / 2</div>
+      <ul>
+        <li>1 ns d'erreur correspond à environ 15 cm.</li>
+        <li>Une session envoie une rafale de trames, et la moyenne réduit le bruit.</li>
+        <li>Les trajets multiples et le retard des antennes imposent une calibration.</li>
+      </ul>
+    </div>
+    <svg viewBox="0 0 420 340" role="img" aria-label="Échange FTM entre le tag et l'ancre avec les instants t1 à t4">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3ee0cf"/></marker>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb547"/></marker>
+      </defs>
+      <text x="80" y="24" fill="#e6edf5" font-family="Space Grotesk" font-size="15" text-anchor="middle" font-weight="700">Tag</text>
+      <text x="80" y="42" fill="#8a9ab0" font-family="JetBrains Mono" font-size="10" text-anchor="middle">initiateur</text>
+      <text x="340" y="24" fill="#e6edf5" font-family="Space Grotesk" font-size="15" text-anchor="middle" font-weight="700">Ancre</text>
+      <text x="340" y="42" fill="#8a9ab0" font-family="JetBrains Mono" font-size="10" text-anchor="middle">répondeur</text>
+      <line x1="80" y1="54" x2="80" y2="325" stroke="#1f2a3b" stroke-width="2"/>
+      <line x1="340" y1="54" x2="340" y2="325" stroke="#1f2a3b" stroke-width="2"/>
+      <g font-family="JetBrains Mono" font-size="11">
+        <line x1="80" y1="75" x2="338" y2="95" stroke="#8a9ab0" stroke-dasharray="4 4" marker-end="url(#ar)"/>
+        <text x="210" y="74" fill="#8a9ab0" text-anchor="middle">FTM Request</text>
+        <line x1="340" y1="140" x2="82" y2="175" stroke="#3ee0cf" stroke-width="2" marker-end="url(#ar)"/>
+        <text x="210" y="148" fill="#3ee0cf" text-anchor="middle">FTM_1</text>
+        <circle cx="340" cy="140" r="4" fill="#3ee0cf"/><text x="352" y="144" fill="#3ee0cf">t1</text>
+        <circle cx="80" cy="175" r="4" fill="#3ee0cf"/><text x="50" y="179" fill="#3ee0cf">t2</text>
+        <line x1="80" y1="200" x2="338" y2="235" stroke="#ffb547" stroke-width="2" marker-end="url(#ar2)"/>
+        <text x="210" y="208" fill="#ffb547" text-anchor="middle">ACK</text>
+        <circle cx="80" cy="200" r="4" fill="#ffb547"/><text x="50" y="204" fill="#ffb547">t3</text>
+        <circle cx="340" cy="235" r="4" fill="#ffb547"/><text x="352" y="239" fill="#ffb547">t4</text>
+        <line x1="340" y1="275" x2="82" y2="305" stroke="#3ee0cf" stroke-width="2" marker-end="url(#ar)"/>
+        <text x="210" y="282" fill="#3ee0cf" text-anchor="middle">FTM_2 (t1, t4)</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section id="archi">
+  <div class="wrap">
+    <div class="kicker">Architecture</div>
+    <h2>Du signal radio au tableau de bord</h2>
+    <p class="sub">Quatre briques, toutes dans le dépôt.</p>
+    <div class="arch">
+      <div class="node"><div class="proto">firmware/anchor</div><h3>Ancres</h3><p>ESP32-C6 en point d'accès avec <code>ftm_responder</code> activé, placées à des positions connues.</p></div>
+      <div class="node"><div class="proto">firmware/tag</div><h3>Tag mobile</h3><p>Scanne les ancres, lance une session FTM vers chacune et publie la distance.</p></div>
+      <div class="node"><div class="proto">infra · :8883</div><h3>Broker MQTTS</h3><p>Mosquitto sous Docker, en TLS seulement, avec un compte par équipement et des ACL.</p></div>
+      <div class="node"><div class="proto">server</div><h3>Localisation</h3><p>Trilatération par moindres carrés, calibration et carte en direct, en Python.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="etapes">
+  <div class="wrap">
+    <div class="kicker">Feuille de route</div>
+    <h2>Les étapes du sujet</h2>
+    <p class="sub">L'architecture est validée par les enseignants avant l'implémentation.</p>
+    <div class="road">
+      <div class="step"><div class="num">01</div><div><h3>Découvrir le principe du FTM</h3><p>État de l'art et comparaison avec RSSI, BLE, UWB.</p></div><span class="status wip">en cours</span></div>
+      <div class="step"><div class="num">02</div><div><h3>Exécuter les exemples fournis</h3><p>Exemple FTM d'ESP-IDF sur ESP32-C6 / C5.</p></div><span class="status todo">à faire</span></div>
+      <div class="step"><div class="num">03</div><div><h3>Évaluer la précision du ranging</h3><p>Biais, écart-type, RMSE et calibration, avec et sans visibilité directe.</p></div><span class="status todo">à faire</span></div>
+      <div class="step"><div class="num">04</div><div><h3>Proposer une architecture</h3><p>Déploiement des ancres, remontée MQTT(S), interface de visualisation.</p></div><span class="status wip">en cours</span></div>
+      <div class="step"><div class="num">05</div><div><h3>Implémenter</h3><p>Après validation des enseignants.</p></div><span class="status todo">à faire</span></div>
+      <div class="step"><div class="num">06</div><div><h3>Démonstration de la POC</h3><p>Le tag en mouvement, suivi en direct.</p></div><span class="status todo">à faire</span></div>
+      <div class="step"><div class="num">07</div><div><h3>Vidéo de démonstration</h3><p>180 secondes pour tout expliquer.</p></div><span class="status todo">à faire</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="equipe">
+  <div class="wrap two">
+    <div>
+      <div class="kicker">Stack</div>
+      <h2>Technologies</h2>
+      <div class="chips" style="margin-top:20px">
+        <span class="chip">ESP32-C6</span><span class="chip">ESP32-C5</span><span class="chip">ESP-IDF</span><span class="chip">C</span>
+        <span class="chip">IEEE 802.11mc</span><span class="chip">MQTT / TLS</span><span class="chip">Mosquitto</span><span class="chip">Docker</span>
+        <span class="chip">Python</span><span class="chip">NumPy</span><span class="chip">Matplotlib</span>
+      </div>
+    </div>
+    <div>
+      <div class="kicker">Équipe</div>
+      <h2>Qui fait quoi</h2>
+      <div class="team" style="margin-top:20px">
+        <div class="member"><div class="avatar">HD</div><div>Hugo Diniz<small>Rôle à compléter</small></div></div>
+        <div class="member"><div class="avatar">?</div><div>Membre 2<small>Rôle à compléter</small></div></div>
+        <div class="member"><div class="avatar">?</div><div>Membre 3<small>Rôle à compléter</small></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="kicker">Documentation</div>
+    <h2>Pour aller plus loin</h2>
+    <div class="docs" style="margin-top:24px">
+      <a class="doc" href="etat-de-l-art.html"><b>État de l'art</b><span>FTM et technologies comparées</span></a>
+      <a class="doc" href="architecture.html"><b>Architecture</b><span>Déploiement et sécurité</span></a>
+      <a class="doc" href="cahier-des-charges.html"><b>Cahier des charges</b><span>Besoins et exigences</span></a>
+      <a class="doc" href="journal-tests.html"><b>Journal de tests</b><span>Protocole et résultats</span></a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>SAE52 · Piloter un projet informatique (coloration IoT) · BUT R&amp;T, IUT de Blagnac · 2026</span>
+    <a href="https://github.com/hugo-diniz/sae52-localisation-wifi-ftm">hugo-diniz/sae52-localisation-wifi-ftm</a>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const cv = document.getElementById('sim');
+  const ctx = cv.getContext('2d');
+  const W = 6, H = 5, PAD = 40;
+  const S = (cv.width - 2 * PAD) / W;               // pixels par mètre
+  const px = (x, y) => [PAD + x * S, cv.height - PAD - y * S];
+  const anchors = [
+    { id: 'A1', x: 0, y: 0, el: 'd1' },
+    { id: 'A2', x: 6, y: 0, el: 'd2' },
+    { id: 'A3', x: 3, y: 5, el: 'd3' },
+  ];
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const noise = () => (Math.random() + Math.random() + Math.random() - 1.5) * 0.25;
+  let trail = [], meas = [0, 0, 0], est = null, lastMeas = -1, pulses = [];
+
+  function solve(d) {
+    // Trilatération linéaire (soustraction de l'équation de A1)
+    const [a, b, c] = anchors;
+    const A = [[2 * (b.x - a.x), 2 * (b.y - a.y)], [2 * (c.x - a.x), 2 * (c.y - a.y)]];
+    const B = [d[0] ** 2 - d[1] ** 2 + b.x ** 2 + b.y ** 2 - a.x ** 2 - a.y ** 2,
+               d[0] ** 2 - d[2] ** 2 + c.x ** 2 + c.y ** 2 - a.x ** 2 - a.y ** 2];
+    const det = A[0][0] * A[1][1] - A[0][1] * A[1][0];
+    return { x: (B[0] * A[1][1] - A[0][1] * B[1]) / det, y: (A[0][0] * B[1] - B[0] * A[1][0]) / det };
+  }
+
+  function frame(t) {
+    const s = t / 1000;
+    const tag = { x: 3 + 2.1 * Math.sin(s * 0.45), y: 2.3 + 1.5 * Math.sin(s * 0.7 + 1) };
+
+    if (s - lastMeas > 0.5) {                         // un cycle de mesure toutes les 0,5 s
+      lastMeas = s;
+      meas = anchors.map(a => Math.hypot(tag.x - a.x, tag.y - a.y) + noise());
+      est = solve(meas);
+      trail.push(est); if (trail.length > 30) trail.shift();
+      anchors.forEach((a, i) => {
+        pulses.push({ x: a.x, y: a.y, t0: s });
+        document.getElementById(a.el).textContent = meas[i].toFixed(2) + ' m';
+      });
+      document.getElementById('pos').textContent = `(${est.x.toFixed(1)}, ${est.y.toFixed(1)})`;
+    }
+
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    // grille
+    ctx.strokeStyle = '#1a2433'; ctx.lineWidth = 1;
+    for (let i = 0; i <= W; i++) { const [x0, y0] = px(i, 0), [, y1] = px(i, H); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0, y1); ctx.stroke(); }
+    for (let j = 0; j <= H; j++) { const [x0, y0] = px(0, j), [x1] = px(W, j); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y0); ctx.stroke(); }
+    ctx.fillStyle = '#4a5a70'; ctx.font = '11px JetBrains Mono';
+    ctx.fillText('6 m × 5 m', PAD, PAD - 14);
+
+    // impulsions FTM
+    pulses = pulses.filter(p => s - p.t0 < 0.9);
+    pulses.forEach(p => {
+      const k = (s - p.t0) / 0.9, [x, y] = px(p.x, p.y);
+      ctx.strokeStyle = `rgba(62,224,207,${0.35 * (1 - k)})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, k * 2.2 * S, 0, 7); ctx.stroke();
+    });
+
+    // cercles de distance mesurée
+    anchors.forEach((a, i) => {
+      const [x, y] = px(a.x, a.y);
+      ctx.strokeStyle = 'rgba(255,181,71,.45)'; ctx.setLineDash([5, 6]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, meas[i] * S, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    });
+
+    // trace de la position estimée
+    trail.forEach((p, i) => {
+      const [x, y] = px(p.x, p.y);
+      ctx.fillStyle = `rgba(255,93,143,${(i + 1) / trail.length * 0.5})`;
+      ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 7); ctx.fill();
+    });
+
+    // vrai tag
+    const [tx, ty] = px(tag.x, tag.y);
+    ctx.strokeStyle = '#e6edf5'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(tx, ty, 6, 0, 7); ctx.stroke();
+
+    // position estimée
+    if (est) {
+      const [ex, ey] = px(est.x, est.y);
+      ctx.fillStyle = '#ff5d8f'; ctx.shadowColor = '#ff5d8f'; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(ex, ey, 7, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+    }
+
+    // ancres
+    anchors.forEach(a => {
+      const [x, y] = px(a.x, a.y);
+      ctx.fillStyle = '#3ee0cf'; ctx.fillRect(x - 7, y - 7, 14, 14);
+      ctx.fillStyle = '#e6edf5'; ctx.font = '600 12px JetBrains Mono';
+      ctx.fillText(a.id, x + (a.x > 3 ? -30 : 12), y + (a.y > 2 ? 4 : -12));
+    });
+
+    // légende
+    ctx.font = '11px JetBrains Mono';
+    const L = [['#3ee0cf', 'ancre'], ['#e6edf5', 'tag réel'], ['#ff5d8f', 'estimation']];
+    L.forEach(([c, l], i) => { const x = cv.width - 260 + i * 88; ctx.fillStyle = c; ctx.fillRect(x, PAD - 24, 9, 9); ctx.fillStyle = '#8a9ab0'; ctx.fillText(l, x + 14, PAD - 15); });
+
+    if (!reduce) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
